@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>遛吧 Liú Ba v0.2</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ── 品牌色票 ── */
+  :root {
+    --green:    #7A9E7E;
+    --green-dk: #555D50;
+    --green-lt: #A8C4AB;
+    --cream:    #F2EFE6;
+    --sand:     #E7DECD;
+    --terra:    #D07A4A;
+    --terra-lt: #E8A07A;
+    --text:     #3A3D35;
+    --text-sm:  #7A7D72;
+    --white:    #FDFCF9;
+    --radius:   16px;
+    --radius-sm:10px;
+    --shadow:   0 2px 16px rgba(85,93,80,0.10);
+    --shadow-lg:0 8px 32px rgba(85,93,80,0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Noto Sans TC', 'Nunito', sans-serif;
+    background: #D9D3C7;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 24px 16px;
+  }
+
+  .phone-wrap {
+    width: 390px;
+    height: 844px;
+    background: var(--cream);
+    border-radius: 48px;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.28), 0 0 0 2px #C8C0B0;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .status-bar {
+    height: 44px;
+    background: var(--cream);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    flex-shrink: 0;
+    font-family: 'Nunito', sans-serif;
+  }
+  .status-bar .notch {
+    width: 120px; height: 34px;
+    background: #1a1a1a;
+    border-radius: 20px;
+    position: absolute;
+    left: 50%; transform: translateX(-50%);
+    top: 0;
+  }
+  .status-icons { display: flex; gap: 6px; align-items: center; }
+
+  .screen {
+    display: none;
+    flex-direction: column;
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+  }
+  .screen.active { display: flex; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .scroll-area::-webkit-scrollbar { display: none; }
+
+  /* ── 底部導覽（拿掉打卡主按鈕） ── */
+  .bottom-nav {
+    height: 80px;
+    background: var(--white);
+    border-top: 1px solid var(--sand);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 0 8px 16px;
+    flex-shrink: 0;
+  }
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    padding: 8px 18px;
+    border-radius: 12px;
+    transition: background 0.2s;
+    border: none;
+    background: none;
+  }
+  .nav-item:hover { background: var(--sand); }
+  .nav-icon { font-size: 22px; }
+  .nav-label { font-size: 10px; color: var(--text-sm); font-weight: 500; }
+  .nav-item.active .nav-label { color: var(--green); }
+
+  /* ════════════════════════════
+     畫面一：探索頁
+  ════════════════════════════ */
+  .explore-header {
+    background: var(--cream);
+    padding: 8px 20px 12px;
+    flex-shrink: 0;
+  }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .brand-logo { display: flex; align-items: center; gap: 8px; }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--green);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .logo-text { font-size: 22px; font-weight: 700; color: var(--green-dk); letter-spacing: 2px; }
+  .logo-sub { font-size: 10px; color: var(--green); font-family: 'Nunito', sans-serif; letter-spacing: 1px; }
+  .avatar-btn {
+    width: 36px; height: 36px;
+    background: var(--sand);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; cursor: pointer; border: none;
+  }
+
+  .location-row {
+    display: flex; align-items: center; gap: 4px;
+    margin-bottom: 10px; font-size: 12px; color: var(--text-sm);
+  }
+  .location-dot { width: 8px; height: 8px; background: var(--terra); border-radius: 50%; }
+
+  .search-bar {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--white);
+    border: 1.5px solid var(--sand);
+    border-radius: 14px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    cursor: text;
+  }
+  .search-bar span { font-size: 16px; }
+  .search-bar p { font-size: 14px; color: var(--text-sm); }
+
+  .filter-row {
+    display: flex; gap: 8px; overflow-x: auto;
+    padding-bottom: 2px; scrollbar-width: none;
+  }
+  .filter-row::-webkit-scrollbar { display: none; }
+  .chip {
+    flex-shrink: 0; padding: 6px 14px; border-radius: 20px;
+    font-size: 12px; font-weight: 500; cursor: pointer;
+    border: 1.5px solid var(--sand); background: var(--white);
+    color: var(--text-sm); transition: all 0.2s;
+  }
+  .chip.active { background: var(--green); border-color: var(--green); color: white; }
+
+  /* 地圖區 */
+  .map-area { height: 200px; background: #E8EDE6; position: relative; overflow: hidden; flex-shrink: 0; }
+  .map-bg {
+    width: 100%; height: 100%;
+    background:
+      linear-gradient(rgba(168,196,171,0.15) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(168,196,171,0.15) 1px, transparent 1px),
+      linear-gradient(135deg, #E8EDE6 0%, #D8E6D8 50%, #E2EAD8 100%);
+    background-size: 40px 40px, 40px 40px, 100% 100%;
+  }
+  .map-road-h { position: absolute; height: 8px; background: rgba(255,255,255,0.7); left: 0; right: 0; }
+  .map-road-v { position: absolute; width: 8px; background: rgba(255,255,255,0.7); top: 0; bottom: 0; }
+  .map-pin { position: absolute; display: flex; flex-direction: column; align-items: center; cursor: pointer; transition: transform 0.2s; }
+  .map-pin:hover { transform: scale(1.1); }
+  .pin-bubble { background: var(--green); color: white; font-size: 10px; font-weight: 600; padding: 4px 8px; border-radius: 10px; white-space: nowrap; box-shadow: var(--shadow); }
+  .pin-bubble.terra { background: var(--terra); }
+  .pin-tail { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid var(--green); margin-top: -1px; }
+  .pin-tail.terra { border-top-color: var(--terra); }
+  .map-me { position: absolute; width: 16px; height: 16px; background: #4A90D9; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 0 6px rgba(74,144,217,0.2); }
+
+  .section-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 8px; }
+  .section-title { font-size: 15px; font-weight: 700; color: var(--text); }
+  .section-more { font-size: 12px; color: var(--green); cursor: pointer; border: none; background: none; font-family: inherit; }
+
+  .cards-scroll { display: flex; gap: 12px; padding: 0 20px 16px; overflow-x: auto; scrollbar-width: none; }
+  .cards-scroll::-webkit-scrollbar { display: none; }
+
+  .place-card {
+    flex-shrink: 0; width: 188px; background: var(--white);
+    border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow);
+    cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .place-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+
+  .card-img { width: 100%; height: 100px; object-fit: cover; display: flex; align-items: center; justify-content: center; font-size: 38px; }
+  .card-img.park   { background: linear-gradient(135deg, #A8C4AB, #7A9E7E); }
+  .card-img.indoor { background: linear-gradient(135deg, #C4B4A0, #A89070); }
+  .card-img.water  { background: linear-gradient(135deg, #A0B8C8, #6890A8); }
+  .card-img.culture{ background: linear-gradient(135deg, #C4A888, #A07848); }
+
+  .card-body { padding: 10px 12px 12px; }
+  .card-name { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .card-meta { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-sm); margin-bottom: 6px; }
+  .star { color: #F5A623; }
+  .card-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tag { font-size: 10px; padding: 2px 7px; border-radius: 6px; font-weight: 500; }
+  .tag-age    { background: #EDF4EE; color: var(--green-dk); }
+  .tag-type   { background: #FBF0EA; color: #A05030; }
+  .tag-free   { background: #E8F4E8; color: #3A7A3A; }
+  .tag-park   { background: #EAF1F8; color: #2E5A82; }
+  .tag-rain   { background: #EFEAF8; color: #5A4A8A; }
+
+  /* 親子關鍵資訊縮影 row（卡片上的小圖示列） */
+  .quickfact-row { display: flex; gap: 8px; margin-top: 6px; font-size: 11px; color: var(--text-sm); }
+  .quickfact-row span { display: flex; align-items: center; gap: 2px; }
+
+  /* ════════════════════════════
+     畫面二：詳情頁
+  ════════════════════════════ */
+  .detail-header {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; padding: 12px 16px;
+  }
+  .icon-btn {
+    width: 38px; height: 38px; background: rgba(255,255,255,0.9); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+    cursor: pointer; border: none; backdrop-filter: blur(8px); box-shadow: var(--shadow);
+    transition: background 0.2s;
+  }
+  .icon-btn:hover { background: white; }
+
+  .photo-strip { height: 220px; display: flex; align-items: center; justify-content: center; font-size: 64px; flex-shrink: 0; }
+  .photo-strip.p1 { background: linear-gradient(135deg, #A8C4AB, #7A9E7E); }
+  .photo-strip.p2 { background: linear-gradient(135deg, #C4D4C4, #8AAA8A); }
+  .photo-strip.p3 { background: linear-gradient(135deg, #B4C8B4, #6A8E6A); }
+
+  .detail-body { padding: 20px; }
+  .detail-name { font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+
+  .verified-row {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: var(--text-sm); margin-bottom: 14px;
+  }
+  .verified-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+
+  .info-row {
+    display: flex; align-items: flex-start; gap: 10px; padding: 10px 0;
+    border-bottom: 1px solid var(--sand); font-size: 13px; color: var(--text);
+  }
+  .info-icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+  .info-label { color: var(--text-sm); font-size: 11px; margin-bottom: 2px; }
+
+  /* 親子關鍵資訊區塊（新版重點） */
+  .keyfact-section { margin: 16px 0; }
+  .keyfact-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .keyfact-card {
+    background: var(--white);
+    border: 1px solid var(--sand);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+  }
+  .keyfact-icon { font-size: 18px; margin-bottom: 4px; }
+  .keyfact-label { font-size: 11px; color: var(--text-sm); margin-bottom: 2px; }
+  .keyfact-value { font-size: 13px; font-weight: 600; color: var(--text); }
+  .keyfact-card.rain-yes { background: #F3F0FA; border-color: #D8CCEF; }
+  .keyfact-card.rain-no  { background: #FAF3EE; border-color: #EFD9C4; }
+
+  .facility-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
+  .facility-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); }
+  .facility-item.no { color: var(--text-sm); text-decoration: line-through; }
+  .fac-icon { font-size: 15px; }
+
+  .age-badge-row { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+  .age-badge { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; background: var(--green); color: white; }
+  .age-badge.outline { background: transparent; border: 1.5px solid var(--green); color: var(--green); }
+
+  .section-divider { font-size: 13px; font-weight: 700; color: var(--green-dk); padding: 16px 0 8px; border-top: 1px solid var(--sand); margin-top: 4px; }
+
+  /* 回報區（取代評論區） */
+  .report-section { margin-top: 4px; }
+  .report-hint { font-size: 12px; color: var(--text-sm); margin-bottom: 10px; line-height: 1.6; }
+  .report-buttons { display: flex; gap: 10px; margin-bottom: 10px; }
+  .report-btn {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 12px; border-radius: 14px; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: 1.5px solid var(--sand); background: var(--white); color: var(--text);
+    transition: all 0.2s; font-family: inherit;
+  }
+  .report-btn.ok:hover { border-color: var(--green); color: var(--green); background: #F2F8F3; }
+  .report-btn.bad:hover { border-color: var(--terra); color: var(--terra); background: #FBF1EA; }
+
+  .report-note-box {
+    display: none;
+    margin-top: 4px;
+    background: var(--white);
+    border: 1.5px solid var(--sand);
+    border-radius: 14px;
+    padding: 12px;
+  }
+  .report-note-box.show { display: block; }
+  .report-note-box textarea {
+    width: 100%; border: none; outline: none; resize: none;
+    font-family: inherit; font-size: 13px; color: var(--text);
+    height: 44px;
+  }
+  .report-note-box textarea::placeholder { color: var(--text-sm); }
+  .report-submit {
+    margin-top: 8px; width: 100%; background: var(--terra); color: white; border: none;
+    border-radius: 10px; padding: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    font-family: inherit;
+  }
+
+  .recent-reports { margin-top: 14px; }
+  .recent-report-item {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: var(--text-sm); padding: 6px 0;
+  }
+
+  .detail-cta { display: flex; gap: 10px; padding: 16px 20px; background: var(--cream); border-top: 1px solid var(--sand); flex-shrink: 0; }
+  .btn-nav {
+    flex: 1; background: var(--green); color: white; border: none; border-radius: 14px; padding: 14px;
+    font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; transition: background 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-nav:hover { background: var(--green-dk); }
+  .btn-share { width: 52px; height: 52px; background: var(--sand); border: none; border-radius: 14px; font-size: 20px; cursor: pointer; transition: background 0.2s; }
+  .btn-share:hover { background: #D8CEBC; }
+
+  /* ════════════════════════════
+     畫面三：收藏頁
+  ════════════════════════════ */
+  .page-header { padding: 16px 20px 12px; background: var(--cream); flex-shrink: 0; }
+  .page-title { font-size: 20px; font-weight: 700; color: var(--text); }
+  .page-sub { font-size: 12px; color: var(--text-sm); margin-top: 2px; }
+
+  .fav-list { padding: 8px 20px 20px; }
+  .fav-item {
+    display: flex; align-items: center; gap: 12px; background: var(--white);
+    border-radius: var(--radius); padding: 12px; margin-bottom: 10px;
+    box-shadow: var(--shadow); cursor: pointer; transition: transform 0.2s;
+  }
+  .fav-item:hover { transform: translateX(2px); }
+  .fav-thumb { width: 68px; height: 68px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 30px; flex-shrink: 0; }
+  .fav-info { flex: 1; }
+  .fav-name { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+  .fav-meta { font-size: 11px; color: var(--text-sm); margin-bottom: 5px; }
+  .fav-remove { font-size: 18px; color: var(--text-sm); cursor: pointer; padding: 4px; border: none; background: none; flex-shrink: 0; }
+
+  .toast {
+    position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--green-dk); color: white; padding: 10px 20px; border-radius: 20px;
+    font-size: 13px; font-weight: 500; opacity: 0; transition: all 0.3s;
+    white-space: nowrap; z-index: 100; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="phone-wrap">
+
+  <div class="status-bar">
+    <span style="font-family:Nunito;font-size:13px;font-weight:700;">9:41</span>
+    <div class="notch"></div>
+    <div class="status-icons"><span>📶</span><span style="font-size:13px;">🔋</span></div>
+  </div>
+
+  <!-- ══════════════════════════
+       畫面一：探索
+  ══════════════════════════ -->
+  <div class="screen active" id="screen-explore">
+    <div class="explore-header">
+      <div class="brand-row">
+        <div class="brand-logo">
+          <div class="logo-icon">🌿</div>
+          <div>
+            <div class="logo-text">遛吧</div>
+            <div class="logo-sub">Liú Ba</div>
+          </div>
+        </div>
+        <button class="avatar-btn">👤</button>
+      </div>
+      <div class="location-row">
+        <div class="location-dot"></div>
+        <span>台北市 · 信義區附近</span>
+      </div>
+      <div class="search-bar" onclick="showToast('搜尋功能開發中 🔍')">
+        <span>🔍</span>
+        <p>搜尋景點、地區或主題…</p>
+      </div>
+      <div class="filter-row">
+        <div class="chip active">全部</div>
+        <div class="chip" onclick="filterChip(this)">👶 0-3歲</div>
+        <div class="chip" onclick="filterChip(this)">🌧️ 雨天適合</div>
+        <div class="chip" onclick="filterChip(this)">🅿️ 有停車場</div>
+        <div class="chip" onclick="filterChip(this)">🍽️ 有餐飲</div>
+        <div class="chip" onclick="filterChip(this)">💰 免費</div>
+      </div>
+    </div>
+
+    <div class="map-area">
+      <div class="map-bg"></div>
+      <div class="map-road-h" style="top:35%"></div>
+      <div class="map-road-h" style="top:65%"></div>
+      <div class="map-road-v" style="left:30%"></div>
+      <div class="map-road-v" style="left:65%"></div>
+      <div class="map-me" style="top:48%;left:48%"></div>
+      <div class="map-pin" style="top:18%;left:20%" onclick="goToDetail(0)">
+        <div class="pin-bubble">大安森林公園</div><div class="pin-tail"></div>
+      </div>
+      <div class="map-pin" style="top:55%;left:60%" onclick="goToDetail(1)">
+        <div class="pin-bubble terra">信義親子館</div><div class="pin-tail terra"></div>
+      </div>
+      <div class="map-pin" style="top:30%;left:62%" onclick="goToDetail(2)">
+        <div class="pin-bubble">花博公園</div><div class="pin-tail"></div>
+      </div>
+      <div class="map-pin" style="top:70%;left:25%" onclick="goToDetail(3)">
+        <div class="pin-bubble">華山文創園區</div><div class="pin-tail"></div>
+      </div>
+    </div>
+
+    <div class="scroll-area">
+      <div class="section-header">
+        <span class="section-title">📍 附近推薦</span>
+        <button class="section-more" onclick="showToast('查看更多景點')">查看更多</button>
+      </div>
+      <div class="cards-scroll" id="cards-scroll"></div>
+
+      <div class="section-header">
+        <span class="section-title">🌧️ 雨天備案</span>
+      </div>
+      <div class="cards-scroll" id="cards-scroll-rain"></div>
+
+      <div style="height:16px;"></div>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="nav-item active" onclick="goTo('explore')"><span class="nav-icon">🗺️</span><span class="nav-label">探索</span></button>
+      <button class="nav-item" onclick="goTo('saved')"><span class="nav-icon">❤️</span><span class="nav-label">收藏</span></button>
+      <button class="nav-item" onclick="showToast('通知功能開發中')"><span class="nav-icon">🔔</span><span class="nav-label">通知</span></button>
+      <button class="nav-item" onclick="showToast('設定開發中')"><span class="nav-icon">⚙️</span><span class="nav-label">設定</span></button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════
+       畫面二：景點詳情
+  ══════════════════════════ -->
+  <div class="screen" id="screen-detail">
+    <div style="position:relative;flex-shrink:0;">
+      <div class="detail-header">
+        <button class="icon-btn" onclick="goTo('explore')">←</button>
+        <button class="icon-btn" id="fav-btn" onclick="toggleFav()">🤍</button>
+      </div>
+      <div class="photo-strip" id="photo-strip">🌳</div>
+    </div>
+
+    <div class="scroll-area">
+      <div class="detail-body">
+        <div class="detail-name" id="detail-name">大安森林公園</div>
+        <div class="verified-row">
+          <div class="verified-dot"></div>
+          <span id="detail-verified">資訊由小編核實，最後更新於 2026/06/12</span>
+        </div>
+
+        <div class="age-badge-row" id="detail-ages"></div>
+
+        <div class="info-row">
+          <span class="info-icon">📍</span>
+          <div><div class="info-label">地址</div><div id="detail-address"></div></div>
+        </div>
+        <div class="info-row">
+          <span class="info-icon">🕐</span>
+          <div><div class="info-label">開放時間</div><div id="detail-hours"></div></div>
+        </div>
+        <div class="info-row">
+          <span class="info-icon">💰</span>
+          <div><div class="info-label">費用</div><div id="detail-fee"></div></div>
+        </div>
+
+        <!-- 親子關鍵資訊區塊 -->
+        <div class="section-divider">👨‍👩‍👧 親子關鍵資訊</div>
+        <div class="keyfact-section">
+          <div class="keyfact-grid">
+            <div class="keyfact-card">
+              <div class="keyfact-icon">🅿️</div>
+              <div class="keyfact-label">停車</div>
+              <div class="keyfact-value" id="fact-parking"></div>
+            </div>
+            <div class="keyfact-card">
+              <div class="keyfact-icon">🍽️</div>
+              <div class="keyfact-label">飲食</div>
+              <div class="keyfact-value" id="fact-dining"></div>
+            </div>
+            <div class="keyfact-card" id="fact-rain-card">
+              <div class="keyfact-icon">🌧️</div>
+              <div class="keyfact-label">雨天適合度</div>
+              <div class="keyfact-value" id="fact-rain"></div>
+            </div>
+            <div class="keyfact-card">
+              <div class="keyfact-icon">🏠</div>
+              <div class="keyfact-label">場地類型</div>
+              <div class="keyfact-value" id="fact-indooroutdoor"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-divider">🎯 設施一覽</div>
+        <div class="facility-grid" id="detail-facilities"></div>
+
+        <!-- 回報區（取代評論區） -->
+        <div class="section-divider">📝 資訊回報</div>
+        <div class="report-section">
+          <div class="report-hint">資訊有問題？幫助其他家長保持資料最新，我們會在核實後更新。</div>
+          <div class="report-buttons">
+            <button class="report-btn ok" onclick="showToast('感謝確認，資訊正確 ✅')">✅ 資訊正確</button>
+            <button class="report-btn bad" onclick="toggleReportNote()">⚠️ 已關閉或有誤</button>
+          </div>
+          <div class="report-note-box" id="report-note-box">
+            <textarea id="report-note" placeholder="選填：說明一下，例如「已搬到忠孝東路四段」"></textarea>
+            <button class="report-submit" onclick="submitReport()">送出回報</button>
+          </div>
+          <div class="recent-reports">
+            <div class="recent-report-item">🟢 3 人本週確認資訊正確</div>
+          </div>
+        </div>
+
+        <div style="height:16px;"></div>
+      </div>
+    </div>
+
+    <div class="detail-cta">
+      <button class="btn-nav" onclick="showToast('正在開啟導航…')">📍 導航前往</button>
+      <button class="btn-share" onclick="showToast('已複製分享連結 🔗')">📤</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════
+       畫面三：收藏
+  ══════════════════════════ -->
+  <div class="screen" id="screen-saved">
+    <div class="page-header">
+      <div class="page-title">❤️ 我的口袋名單</div>
+      <div class="page-sub">已收藏 3 個景點</div>
+    </div>
+    <div class="scroll-area">
+      <div class="fav-list" id="fav-list"></div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-item" onclick="goTo('explore')"><span class="nav-icon">🗺️</span><span class="nav-label">探索</span></button>
+      <button class="nav-item active" onclick="goTo('saved')"><span class="nav-icon">❤️</span><span class="nav-label">收藏</span></button>
+      <button class="nav-item" onclick="showToast('通知功能開發中')"><span class="nav-icon">🔔</span><span class="nav-label">通知</span></button>
+      <button class="nav-item" onclick="showToast('設定開發中')"><span class="nav-icon">⚙️</span><span class="nav-label">設定</span></button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+</div>
+
+<script>
+  // ── 景點資料（對應 v0.2 資料欄位設計）──
+  const places = [
+    {
+      name: '大安森林公園',
+      emoji: '🌳', imgClass: 'park', photoClass: 'p1',
+      ages: ['👶 0-3歲','🧒 3-6歲','🧒 6-12歲'],
+      address: '台北市大安區新生南路二段1號',
+      hours: '全天開放（設施 06:00–22:00）',
+      fee: '免費入場',
+      parking: '路邊停車格，假日較難停',
+      dining: '園內無，鄰近新生南路餐飲多',
+      indoorOutdoor: '戶外',
+      rainySuitable: false,
+      facilities: ['溜滑梯','鞦韆','哺乳室','換尿布台','停車場','廁所','飲水機'],
+      facilitiesNo: ['餐廳'],
+      verifiedAt: '2026/06/12',
+      isFree: true, hasParking: true, hasDining: false,
+    },
+    {
+      name: '信義親子館',
+      emoji: '🏠', imgClass: 'indoor', photoClass: 'p2',
+      ages: ['👶 0-2歲','🧒 2-6歲'],
+      address: '台北市信義區松仁路158號 B1',
+      hours: '週二–週日 09:00–17:00（需預約）',
+      fee: '免費，需網路預約',
+      parking: '附設地下停車場（前30分免費）',
+      dining: '館內有付費咖啡輕食區',
+      indoorOutdoor: '室內',
+      rainySuitable: true,
+      facilities: ['哺乳室','換尿布台','停車場','廁所','飲水機'],
+      facilitiesNo: ['溜滑梯'],
+      verifiedAt: '2026/06/18',
+      isFree: true, hasParking: true, hasDining: true,
+    },
+    {
+      name: '花博公園戲水區',
+      emoji: '💧', imgClass: 'water', photoClass: 'p3',
+      ages: ['🧒 3-12歲'],
+      address: '台北市中山區玉門街1號',
+      hours: '夏季 09:00–17:00（6–9月開放）',
+      fee: '免費',
+      parking: '花博公園附設停車場（收費）',
+      dining: '園內有美食街',
+      indoorOutdoor: '戶外',
+      rainySuitable: false,
+      facilities: ['換尿布台','停車場','廁所','飲水機','餐廳'],
+      facilitiesNo: [],
+      verifiedAt: '2026/05/30',
+      isFree: true, hasParking: true, hasDining: true,
+    },
+    {
+      name: '華山文創園區',
+      emoji: '🎭', imgClass: 'culture', photoClass: 'p1',
+      ages: ['🧒 全年齡'],
+      address: '台北市中正區八德路一段1號',
+      hours: '10:00–21:00（各館不同）',
+      fee: '園區免費，展覽另計',
+      parking: '鄰近付費停車場，假日建議搭捷運',
+      dining: '園內多家餐廳咖啡廳',
+      indoorOutdoor: '室內外混合',
+      rainySuitable: true,
+      facilities: ['哺乳室','換尿布台','廁所','飲水機','餐廳'],
+      facilitiesNo: ['停車場'],
+      verifiedAt: '2026/06/20',
+      isFree: false, hasParking: false, hasDining: true,
+    },
+  ];
+
+  let isFaved = false;
+
+  function placeCardHTML(p, idx) {
+    return `
+      <div class="place-card" onclick="goToDetail(${idx})">
+        <div class="card-img ${p.imgClass}">${p.emoji}</div>
+        <div class="card-body">
+          <div class="card-name">${p.name}</div>
+          <div class="card-meta"><span>${p.indoorOutdoor}</span><span>·</span><span>${p.isFree ? '免費' : '部分收費'}</span></div>
+          <div class="card-tags">
+            <span class="tag tag-age">${p.ages[0]}</span>
+            ${p.hasParking ? '<span class="tag tag-park">🅿️ 有停車</span>' : ''}
+            ${p.rainySuitable ? '<span class="tag tag-rain">🌧️ 雨天適合</span>' : ''}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function renderCards() {
+    document.getElementById('cards-scroll').innerHTML = places.map((p,i) => placeCardHTML(p,i)).join('');
+    const rainy = places.filter(p => p.rainySuitable);
+    document.getElementById('cards-scroll-rain').innerHTML = rainy.map(p => placeCardHTML(p, places.indexOf(p))).join('');
+  }
+
+  function renderFavList() {
+    document.getElementById('fav-list').innerHTML = places.slice(0,3).map((p, idx) => `
+      <div class="fav-item" onclick="goToDetail(${idx})">
+        <div class="fav-thumb ${p.imgClass}">${p.emoji}</div>
+        <div class="fav-info">
+          <div class="fav-name">${p.name}</div>
+          <div class="fav-meta">${p.indoorOutdoor} · ${p.isFree ? '免費' : '部分收費'}</div>
+          <div class="card-tags">
+            <span class="tag tag-age">${p.ages[0]}</span>
+            ${p.hasParking ? '<span class="tag tag-park">🅿️ 有停車</span>' : ''}
+          </div>
+        </div>
+        <button class="fav-remove" onclick="event.stopPropagation();showToast('已從收藏移除')">✕</button>
+      </div>`).join('');
+  }
+
+  function goTo(screen) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + screen).classList.add('active');
+    const sa = document.querySelector('#screen-' + screen + ' .scroll-area');
+    if (sa) sa.scrollTop = 0;
+  }
+
+  function goToDetail(idx) {
+    const p = places[idx];
+    document.getElementById('detail-name').textContent = p.name;
+    document.getElementById('detail-verified').textContent = `資訊由小編核實，最後更新於 ${p.verifiedAt}`;
+    document.getElementById('detail-address').textContent = p.address;
+    document.getElementById('detail-hours').textContent = p.hours;
+    document.getElementById('detail-fee').textContent = p.fee;
+    document.getElementById('fact-parking').textContent = p.parking;
+    document.getElementById('fact-dining').textContent = p.dining;
+    document.getElementById('fact-indooroutdoor').textContent = p.indoorOutdoor;
+
+    const rainCard = document.getElementById('fact-rain-card');
+    const rainVal = document.getElementById('fact-rain');
+    if (p.rainySuitable) {
+      rainVal.textContent = '適合（室內或有遮蔽）';
+      rainCard.className = 'keyfact-card rain-yes';
+    } else {
+      rainVal.textContent = '不建議（戶外無遮蔽）';
+      rainCard.className = 'keyfact-card rain-no';
+    }
+
+    const agesEl = document.getElementById('detail-ages');
+    agesEl.innerHTML = p.ages.map((a, i) =>
+      `<span class="age-badge ${i === p.ages.length-1 ? 'outline' : ''}">${a}</span>`
+    ).join('');
+
+    const facEl = document.getElementById('detail-facilities');
+    facEl.innerHTML =
+      p.facilities.map(f => `<div class="facility-item"><span class="fac-icon">✅</span> ${f}</div>`).join('') +
+      p.facilitiesNo.map(f => `<div class="facility-item no"><span class="fac-icon">❌</span> ${f}</div>`).join('');
+
+    document.getElementById('photo-strip').textContent = p.emoji;
+    document.getElementById('photo-strip').className = 'photo-strip ' + p.photoClass;
+
+    document.getElementById('report-note-box').classList.remove('show');
+    document.getElementById('report-note').value = '';
+
+    isFaved = false;
+    document.getElementById('fav-btn').textContent = '🤍';
+
+    goTo('detail');
+  }
+
+  function toggleFav() {
+    isFaved = !isFaved;
+    document.getElementById('fav-btn').textContent = isFaved ? '❤️' : '🤍';
+    showToast(isFaved ? '已加入口袋名單 ❤️' : '已取消收藏');
+  }
+
+  function toggleReportNote() {
+    document.getElementById('report-note-box').classList.add('show');
+  }
+
+  function submitReport() {
+    const note = document.getElementById('report-note').value.trim();
+    document.getElementById('report-note-box').classList.remove('show');
+    showToast(note ? '感謝回報，我們會盡快核實 📝' : '感謝回報，我們會盡快核實');
+  }
+
+  function filterChip(el) {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+  }
+
+  renderCards();
+  renderFavList();
+</script>
+</body>
+</html>
